@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Temple Run Style Runner</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            overflow: hidden;
+            background: black;
+        }
+
+        canvas {
+            display: block;
+            margin: auto;
+            background: linear-gradient(to bottom, #1b1b1b, #000000);
+        }
+
+        #themeMenu {
+            position: absolute;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            background:
+                radial-gradient(circle at top, rgba(255, 255, 255, 0.08), transparent 50%),
+                linear-gradient(to bottom, #050505, #111111);
+            color: white;
+        }
+
+        #themeMenu h1 {
+            font-size: 72px;
+            margin-bottom: 10px;
+            letter-spacing: 4px;
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
+        }
+
+        #themeMenu p {
+            font-size: 24px;
+            margin-bottom: 50px;
+            opacity: 0.8;
+        }
+
+        .themeContainer {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .themeCard {
+            position: relative;
+            width: 320px;
+            height: 500px;
+            border-radius: 28px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.12);
+        }
+
+        .themeCard:hover {
+            transform: translateY(-12px) scale(1.03);
+            box-shadow: 0 0 60px rgba(255, 255, 255, 0.35);
+        }
+
+        .themeCard h2 {
+            position: absolute;
+            bottom: 30px;
+            left: 25px;
+            z-index: 2;
+            font-size: 34px;
+            font-weight: bold;
+            text-shadow: 0 0 15px black;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.15));
+            z-index: 1;
+        }
+
+        .desert {
+            background-image:
+                linear-gradient(to bottom, rgba(255, 140, 0, 0.2), rgba(0, 0, 0, 0.2)),
+                url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200&auto=format&fit=crop');
+        }
+
+        .beach {
+            background-image:
+                linear-gradient(to bottom, rgba(0, 170, 255, 0.2), rgba(0, 0, 0, 0.25)),
+                url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1200&auto=format&fit=crop');
+        }
+
+        .forest {
+            background-image:
+                linear-gradient(to bottom, rgba(0, 255, 120, 0.15), rgba(0, 0, 0, 0.35)),
+                url('https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=1200&auto=format&fit=crop');
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 28px;
+            z-index: 10;
+            text-shadow: 0 0 10px white;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            text-align: center;
+            display: none;
+            z-index: 20;
+        }
+
+        #gameOver h1 {
+            font-size: 60px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px red;
+        }
+
+        #gameOver button {
+            padding: 12px 30px;
+            border: none;
+            background: #ff3c3c;
+            color: white;
+            font-size: 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        #gameOver button:hover {
+            transform: scale(1.1);
+            background: #ff1f1f;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="themeMenu">
+        <h1>TEMPLE RUN EXPERIENCE</h1>
+        <p>Select Your World</p>
+
+        <div class="themeContainer">
+            <div class="themeCard desert" onclick="selectTheme('desert')">
+                <div class="overlay"></div>
+                <h2>Desert Escape</h2>
+            </div>
+
+            <div class="themeCard beach" onclick="selectTheme('beach')">
+                <div class="overlay"></div>
+                <h2>Beach Rush</h2>
+            </div>
+
+            <div class="themeCard forest" onclick="selectTheme('forest')">
+                <div class="overlay"></div>
+                <h2>Forest Fury</h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="ui">Score: <span id="score">0</span></div>
+
+    <div id="gameOver">
+        <h1>GAME OVER</h1>
+        <button onclick="restartGame()">Restart</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const scoreElement = document.getElementById('score');
+        const gameOverUI = document.getElementById('gameOver');
+
+        let currentTheme = 'desert';
+
+        const themes = {
+            desert: {
+                road: '#5a3b1d',
+                sky: '#ffb347'
+            },
+            beach: {
+                road: '#d9c29c',
+                sky: '#3cbcff'
+            },
+            forest: {
+                road: '#2d4739',
+                sky: '#244d2b'
+            }
+        };
+
+        let score = 0;
+        let speed = 12;
+        let gameRunning = true;
+
+        // ==========================
+        // PLAYER
+        // ==========================
+        const player = {
+            lane: 1,
+            width: 70,
+            height: 110,
+            lanes: [canvas.width / 2 - 180, canvas.width / 2, canvas.width / 2 + 180],
+            y: canvas.height - 180
+        };
+
+        // ==========================
+        // OBSTACLES
+        // ==========================
+        let obstacles = [];
+
+        function createObstacle() {
+            const lane = Math.floor(Math.random() * 3);
+
+            obstacles.push({
+                lane: lane,
+                y: -120,
+                width: 70,
+                height: 110
+            });
+        }
+
+        // ==========================
+        // ROAD DRAWING (3D illusion)
+        // ==========================
+        function selectTheme(theme) {
+            currentTheme = theme;
+            document.getElementById('themeMenu').style.display = 'none';
+            // game starts after theme selection
+        }
+
+        function drawRoad() {
+            const selected = themes[currentTheme];
+
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGradient.addColorStop(0, selected.sky);
+            skyGradient.addColorStop(1, '#000000');
+
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = selected.road;
+
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2 - 350, canvas.height);
+            ctx.lineTo(canvas.width / 2 - 100, 0);
+            ctx.lineTo(canvas.width / 2 + 100, 0);
+            ctx.lineTo(canvas.width / 2 + 350, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Lane lines
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 4;
+
+            for (let i = 0; i < 20; i++) {
+                const y = (i * 80 + score * speed * 0.3) % canvas.height;
+
+                // left line
+                ctx.beginPath();
+                ctx.moveTo(canvas.width / 2 - 120 + y * 0.15, y);
+                ctx.lineTo(canvas.width / 2 - 110 + y * 0.15, y + 40);
+                ctx.stroke();
+
+                // right line
+                ctx.beginPath();
+                ctx.moveTo(canvas.width / 2 + 120 - y * 0.15, y);
+                ctx.lineTo(canvas.width / 2 + 110 - y * 0.15, y + 40);
+                ctx.stroke();
+            }
+        }
+
+        // ==========================
+        // PLAYER DRAWING (actual character style)
+        // ==========================
+        function drawPlayer() {
+            const x = player.lanes[player.lane];
+
+            // shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(x + 35, player.y + 110, 40, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // body
+            ctx.fillStyle = '#ff4d4d';
+            ctx.fillRect(x + 20, player.y + 30, 30, 50);
+
+            // head
+            ctx.fillStyle = '#ffe0bd';
+            ctx.beginPath();
+            ctx.arc(x + 35, player.y + 15, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // legs
+            ctx.strokeStyle = '#00e5ff';
+            ctx.lineWidth = 6;
+
+            ctx.beginPath();
+            ctx.moveTo(x + 28, player.y + 80);
+            ctx.lineTo(x + 20, player.y + 110);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x + 42, player.y + 80);
+            ctx.lineTo(x + 50, player.y + 110);
+            ctx.stroke();
+
+            // arms
+            ctx.beginPath();
+            ctx.moveTo(x + 20, player.y + 45);
+            ctx.lineTo(x + 5, player.y + 65);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x + 50, player.y + 45);
+            ctx.lineTo(x + 65, player.y + 65);
+            ctx.stroke();
+        }
+
+        // ==========================
+        // DRAW OBSTACLES
+        // ==========================
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                const x = player.lanes[obstacle.lane];
+
+                ctx.fillStyle = '#00ff95';
+                ctx.fillRect(x, obstacle.y, obstacle.width, obstacle.height);
+
+                // glow
+                ctx.shadowColor = '#00ff95';
+                ctx.shadowBlur = 20;
+                ctx.fillRect(x, obstacle.y, obstacle.width, obstacle.height);
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        // ==========================
+        // MOVE OBSTACLES
+        // ==========================
+        function updateObstacles() {
+            obstacles.forEach(obstacle => {
+                obstacle.y += speed;
+
+                // collision
+                if (
+                    obstacle.lane === player.lane &&
+                    obstacle.y + obstacle.height > player.y &&
+                    obstacle.y < player.y + player.height
+                ) {
+                    endGame();
+                }
+            });
+
+            obstacles = obstacles.filter(obstacle => obstacle.y < canvas.height + 200);
+        }
+
+        // ==========================
+        // GAME OVER
+        // ==========================
+        function endGame() {
+            gameRunning = false;
+            gameOverUI.style.display = 'block';
+        }
+
+        function restartGame() {
+            score = 0;
+            speed = 12;
+            obstacles = [];
+            gameRunning = true;
+            gameOverUI.style.display = 'none';
+            gameLoop();
+        }
+
+        // ==========================
+        // CONTROLS
+        // ==========================
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' && player.lane > 0) {
+                player.lane--;
+            }
+
+            if (e.key === 'ArrowRight' && player.lane < 2) {
+                player.lane++;
+            }
+        });
+
+        // ==========================
+        // GAME LOOP
+        // ==========================
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawRoad();
+            drawPlayer();
+            drawObstacles();
+            updateObstacles();
+
+            score++;
+            scoreElement.textContent = score;
+
+            // increase difficulty
+            if (score % 500 === 0) {
+                speed += 1;
+            }
+
+            // obstacle spawn
+            if (Math.random() < 0.03) {
+                createObstacle();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+
+</body>
+
+</html>
